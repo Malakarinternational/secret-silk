@@ -1,0 +1,20 @@
+name: Daily post
+on:
+  schedule: [{cron: "30 7 * * *"}]   # 6.30 pm Sydney in summer, 5.30 pm in winter
+  workflow_dispatch:
+permissions: {contents: write, pages: write}
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 feed.py
+      - env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          git add feed.xml
+          git diff --cached --quiet && exit 0
+          git config user.name "secret-silk-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Daily post"
+          git push
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
